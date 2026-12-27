@@ -1,0 +1,14 @@
+:root{color-scheme:light dark;--latar:#f3f7f4;--kartu:#fff;--teks:#10231a;--redup:#51655a;--hijau:#0b6b3a;--garis:#cfdcd4}
+@media (prefers-color-scheme:dark){:root{--latar:#0e1712;--kartu:#17241c;--teks:#e8f1ec;--redup:#a5b9ae;--garis:#2e4337}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--hijau);color:#fff}
+h1{font-size:1.2rem;margin:0}h2{margin:0}
+main{padding:16px;max-width:640px;margin:auto}
+ul{list-style:none;padding:0}
+li{background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:12px;margin-bottom:10px}
+.redup{color:var(--redup)}
+button{min-height:44px;padding:0 12px;border:1px solid var(--garis);border-radius:10px;background:var(--kartu);color:var(--teks);font:inherit}
+button[aria-pressed=true]{background:var(--hijau);color:#fff}
+.pilih{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.masuk{display:block;width:100%;margin-bottom:10px}
