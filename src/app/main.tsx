@@ -4,7 +4,7 @@ import type { Akun } from '../entities/akun';
 import { Absensi, repoAppwrite, repoContoh } from '../features/absensi';
 import { Siswa } from '../features/siswa/ui/Siswa';
 import { keAkun } from '../entities/akun';
-import { keluar, masuk, profil, sudahMasuk } from '../shared/api/appwrite';
+import { galatJaringan, keluar, masuk, profil, sudahMasuk } from '../shared/api/appwrite';
 import logo from '../assets/logo-medina.png';
 import '../shared/ui/dasar.css';
 
@@ -26,10 +26,17 @@ function App() {
   const buka = async (langkah: () => Promise<unknown>) => {
     setSibuk(true); setGalat('');
     try { await langkah(); setAkun(await akunAsli()); setNyata(true); }
-    catch (e) { await keluar(); setGalat(e instanceof Error ? e.message : 'Gagal masuk.'); }
+    catch (e) {
+      if (galatJaringan(e)) { setGalat('Server tidak terhubung. Periksa internet, lalu muat ulang halaman atau ketuk Masuk lagi.'); return; }
+      await keluar(); setGalat(e instanceof Error ? e.message : 'Gagal masuk.');
+    }
     finally { setSibuk(false); }
   };
-  useEffect(() => { void sudahMasuk().then(ya => { if (ya) void buka(async () => {}); }); }, []);
+  useEffect(() => {
+    void sudahMasuk().then(
+      ya => { if (ya) void buka(async () => {}); },
+      () => setGalat('Server tidak terhubung. Periksa internet, lalu muat ulang halaman.'));
+  }, []);
   const tutup = () => { if (nyata) void keluar(); setNyata(false); setAkun(null); setMenu('absensi'); };
   return (
     <>

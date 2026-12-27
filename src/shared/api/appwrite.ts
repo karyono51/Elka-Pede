@@ -22,7 +22,9 @@ export async function masuk(email: string, sandi: string) {
   }
 }
 export const keluar = () => akun.deleteSession('current').catch(() => undefined);
-export const sudahMasuk = () => akun.get().then(() => true, () => false);
+/** Hanya 401 yang berarti belum masuk. Galat jaringan diteruskan supaya sesi tidak dianggap hilang. */
+export const sudahMasuk = () => akun.get().then(() => true, (e: unknown) => { if ((e as { code?: number }).code === 401) return false; throw e; });
+export const galatJaringan = (e: unknown) => /failed to fetch|networkerror|load failed|network request/i.test(String(e));
 
 /** Profil dibaca langsung dari koleksi akun; izin baca diatur per dokumen di Appwrite. */
 export async function profil(): Promise<Record<string, unknown>> {
