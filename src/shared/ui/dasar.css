@@ -29,3 +29,16 @@ button:focus-visible{outline:3px solid var(--aksen);outline-offset:2px}
 .masuk{display:block;width:100%;text-align:left;margin-top:12px;padding:16px;border-radius:18px;border-left:5px solid var(--aksen)}
 .masuk strong,.masuk span{display:block}
 .masuk span{color:var(--redup);font-size:.9rem}
+.tab,.atas,.tgl,.massal{display:flex;gap:6px;margin-bottom:10px}
+.tab button,.massal button{flex:1}
+.atas select,.tgl input,.bulan{flex:1;min-width:0;min-height:44px;border:1px solid var(--garis);border-radius:12px;background:var(--kartu);color:var(--teks);font:inherit;padding:0 10px}
+.bulan{width:100%;margin-bottom:10px}
+button[aria-pressed=true]{background:var(--aksen);color:var(--kartu);font-weight:600}
+.atas button{padding:0 8px;font-size:.9rem}
+.tgl button{width:48px}
+.saring{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:10px}
+.saring button{padding:4px 0;font-size:.7rem;line-height:1.3}
+.saring b{display:block;font-size:1.1rem}
+.pilih button[data-s=Sakit][aria-pressed=true]{background:#a85a00;color:#fff}
+.pilih button[data-s=Alpa][aria-pressed=true]{background:#c4121f;color:#fff}
+.massal button{font-size:.9rem}
