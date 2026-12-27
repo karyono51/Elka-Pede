@@ -4,6 +4,8 @@ import { gabung, type Catatan, type Status } from '../domain/rekap';
 import type { RepoAbsensi } from '../data/repo';
 import { bulanan } from '../domain/bulanan';
 import { eksporExcel } from '../data/excel';
+import { uraiBarcode } from '../domain/barcode';
+import { Pindai } from './Pindai';
 
 const PILIHAN: Status[] = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
 const SARING = ['Semua', ...PILIHAN, 'Belum'] as const;
@@ -18,6 +20,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   const [siswa, setSiswa] = useState<Akun[]>([]);
   const [data, setData] = useState<Catatan[]>([]);
   const [galat, setGalat] = useState('');
+  const [pesan, setPesan] = useState('');
 
   const muat = useCallback(async () => {
     try {
@@ -28,12 +31,26 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   useEffect(() => { void muat(); }, [muat]);
 
   const sejenis = data.filter(c => (c.jenis ?? 'h') === jenis);
-  const status = (id: string) => sejenis.find(c => c.siswaId === id && c.tanggal === tanggal)?.status;
+  const catatan = (id: string) => sejenis.find(c => c.siswaId === id && c.tanggal === tanggal);
+  const status = (id: string) => catatan(id)?.status;
   const jumlah = (f: (typeof SARING)[number]) => siswa.filter(s => f === 'Semua' || (status(s.id) ?? 'Belum') === f).length;
   const belum = siswa.filter(s => !status(s.id));
   const rk = bulanan(siswa.map(s => s.id), sejenis);
   const isi = async (daftar: Akun[], st: Status) => {
-    for (const s of daftar) await repo.simpan({ siswaId: s.id, tanggal, jenis, status: st, sumber: 'guru', waktu: Date.now() });
+    for (const s of daftar) await repo.simpan({ siswaId: s.id, tanggal, jenis, status: st, sumber: 'guru', waktu: Date.now(), ket: catatan(s.id)?.ket });
+    await muat();
+  };
+  const pindai = async (teks: string | null) => {
+    const s = siswa.find(x => x.id === (teks && uraiBarcode(teks)));
+    if (!s) { setPesan(teks ? 'Barcode bukan kartu siswa rombel ini.' : 'Barcode tidak terbaca di foto itu.'); return; }
+    await repo.simpan({ siswaId: s.id, tanggal, jenis, status: 'Hadir', sumber: 'scan', waktu: Date.now(), ket: catatan(s.id)?.ket });
+    setPesan(`${s.nama} hadir.`);
+    await muat();
+  };
+  const simpanKet = async (id: string, ket: string) => {
+    const c = catatan(id);
+    if (!c || ket === (c.ket ?? '')) return;
+    await repo.simpan({ ...c, ket, waktu: c.waktu + 1 }); // jam dan asal isian tidak berubah
     await muat();
   };
   const geser = (n: number) => { const d = new Date(`${tanggal}T12:00`); d.setDate(d.getDate() + n); setTanggal(hari(d)); };
@@ -59,6 +76,8 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
                 <input type="date" aria-label="Pilih tanggal" value={tanggal} onChange={e => e.target.value && setTanggal(e.target.value)} />
                 <button aria-label="Hari berikutnya" onClick={() => geser(1)}>›</button>
               </div>
+              <Pindai onHasil={t => void pindai(t)} />
+              {pesan && <p role="status">{pesan}</p>}
               <div className="saring">
                 {SARING.map(f => <button key={f} aria-pressed={saring === f} onClick={() => setSaring(f)}><b>{jumlah(f)}</b>{f}</button>)}
               </div>
@@ -69,6 +88,10 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
                     <div className="pilih">
                       {PILIHAN.map(p => <button key={p} data-s={p} aria-pressed={status(s.id) === p} onClick={() => void isi([s], p)}>{p}</button>)}
                     </div>
+                    {catatan(s.id) && (
+                      <input key={`${tanggal}${jenis}`} className="ket" maxLength={200} aria-label={`Keterangan ${s.nama}`} placeholder="Keterangan (opsional)"
+                        defaultValue={catatan(s.id)?.ket ?? ''} onBlur={e => void simpanKet(s.id, e.target.value.trim())} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -94,7 +117,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
                       <strong>{i + 1}. {siswa[i]?.nama}</strong>
                       <span className="persen" data-baik={b.total > 0 && b.persen >= 75}>{b.total ? `${b.persen}%` : '-'}</span>
                     </div>
-                    <p className="redup">H {b.jumlah.Hadir}, S {b.jumlah.Sakit}, I {b.jumlah.Izin}, A {b.jumlah.Alpa} dari {b.total}. Manual {b.manual}, selfie {b.selfie}.</p>
+                    <p className="redup">H {b.jumlah.Hadir}, S {b.jumlah.Sakit}, I {b.jumlah.Izin}, A {b.jumlah.Alpa} dari {b.total}. Scan {b.scan}, manual {b.manual}, selfie {b.selfie}.</p>
                   </li>
                 ))}
               </ul>

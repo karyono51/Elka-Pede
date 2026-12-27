@@ -7,14 +7,14 @@ export async function eksporExcel(siswa: Akun[], data: Catatan[], jenis: string,
   const XLSX = await import('xlsx');
   const { hari, baris } = bulanan(siswa.map(s => s.id), data);
   const nama = (id: string) => siswa.find(s => s.id === id)?.nama ?? id;
-  const sumber = (c: Catatan) => (c.sumber === 'selfie' ? 'Absen selfie' : 'Manual guru');
+  const sumber = (c: Catatan) => (c.sumber === 'selfie' ? 'Absen selfie' : c.sumber === 'scan' ? 'Scan barcode' : 'Manual guru');
   const lembar = {
-    Rekap: [['No', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Jumlah hari', '% Hadir', 'Dari manual', 'Dari selfie'],
-      ...baris.map((b, i) => [i + 1, nama(b.id), b.jumlah.Hadir, b.jumlah.Sakit, b.jumlah.Izin, b.jumlah.Alpa, b.total, b.persen, b.manual, b.selfie])],
+    Rekap: [['No', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Jumlah hari', '% Hadir', 'Dari scan', 'Dari manual', 'Dari selfie'],
+      ...baris.map((b, i) => [i + 1, nama(b.id), b.jumlah.Hadir, b.jumlah.Sakit, b.jumlah.Izin, b.jumlah.Alpa, b.total, b.persen, b.scan, b.manual, b.selfie])],
     Harian: [['No', 'Nama', ...hari],
       ...siswa.map((s, i) => [i + 1, s.nama, ...hari.map(h => data.find(c => c.siswaId === s.id && c.tanggal === h)?.status[0] ?? '')])],
-    Data: [['Tanggal', 'Nama', 'Status', 'Sumber'],
-      ...data.filter(c => siswa.some(s => s.id === c.siswaId)).map(c => [c.tanggal, nama(c.siswaId), c.status, sumber(c)])],
+    Data: [['Tanggal', 'Nama', 'Status', 'Sumber', 'Jam', 'Catatan'],
+      ...data.filter(c => siswa.some(s => s.id === c.siswaId)).map(c => [c.tanggal, nama(c.siswaId), c.status, sumber(c), new Date(c.waktu).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), c.ket ?? ''])],
   };
   const wb = XLSX.utils.book_new();
   for (const [judul, isi] of Object.entries(lembar)) {
