@@ -7,6 +7,7 @@ const PILIHAN: Status[] = ['Hadir', 'Izin', 'Sakit', 'Alpa'];
 
 export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   const tanggal = new Date().toLocaleDateString('en-CA');
+  const tanggalTampil = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const [siswa, setSiswa] = useState<Akun[]>([]);
   const [data, setData] = useState<Catatan[]>([]);
   const [galat, setGalat] = useState('');
@@ -23,14 +24,24 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   return (
     <section>
       <h2>{guru ? 'Isi absen' : 'Absen saya'}</h2>
-      <p className="redup">{tanggal}</p>
+      <p className="redup">{tanggalTampil}</p>
+      {guru && (
+        <dl className="ringkas">
+          {[...PILIHAN, 'Belum' as const].map(p => (
+            <div key={p}>
+              <dt>{p}</dt>
+              <dd>{siswa.filter(s => (data.find(c => c.siswaId === s.id)?.status ?? 'Belum') === p).length}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {galat && <p role="alert">{galat}</p>}
       <ul>
         {tampil.map(s => {
           const status = data.find(c => c.siswaId === s.id)?.status;
           return (
             <li key={s.id}>
-              <strong>{s.nama}</strong> <span className="redup">{status ?? 'Belum diisi'}</span>
+              <div className="baris"><strong>{s.nama}</strong><span className="status" data-s={status}>{status ?? 'Belum diisi'}</span></div>
               {guru && (
                 <div className="pilih">
                   {PILIHAN.map(p => (

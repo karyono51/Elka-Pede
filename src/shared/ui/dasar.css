@@ -1,14 +1,31 @@
-:root{color-scheme:light dark;--latar:#f3f7f4;--kartu:#fff;--teks:#10231a;--redup:#51655a;--hijau:#0b6b3a;--garis:#cfdcd4}
-@media (prefers-color-scheme:dark){:root{--latar:#0e1712;--kartu:#17241c;--teks:#e8f1ec;--redup:#a5b9ae;--garis:#2e4337}}
+:root{color-scheme:light dark;--latar:#f3f7f4;--kartu:#fff;--teks:#14201a;--redup:#5c6c63;--garis:#dce5df;--aksen:#0b6b3a;--lembut:#e2f2e9;--atas:#0b6b3a;--dalam:#064e2b}
+@media (prefers-color-scheme:dark){:root{--latar:#0b130f;--kartu:#121c17;--teks:#e7f0ea;--redup:#9db0a5;--garis:#22322a;--aksen:#3dd68c;--lembut:#12301f;--atas:#12432a;--dalam:#0a2a19}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--hijau);color:#fff}
-h1{font-size:1.2rem;margin:0}h2{margin:0}
-main{padding:16px;max-width:640px;margin:auto}
-ul{list-style:none;padding:0}
-li{background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:12px;margin-bottom:10px}
-.redup{color:var(--redup)}
-button{min-height:44px;padding:0 12px;border:1px solid var(--garis);border-radius:10px;background:var(--kartu);color:var(--teks);font:inherit}
-button[aria-pressed=true]{background:var(--hijau);color:#fff}
-.pilih{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-.masuk{display:block;width:100%;margin-bottom:10px}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+header{background:linear-gradient(150deg,var(--atas),var(--dalam));color:#fff;border-radius:0 0 28px 28px;padding:calc(8px + env(safe-area-inset-top)) 16px 20px}
+.bsm{margin:0 0 8px;text-align:center;font:clamp(18px,5.8vw,26px)/1.7 'Aref Ruqaa',serif;color:#ffe9a8}
+.identitas{display:flex;align-items:center;gap:12px;max-width:640px;margin:auto}
+.identitas img{border-radius:50%;background:#fff;padding:4px;object-fit:contain;flex:none}
+.identitas div{flex:1;min-width:0}
+h1{font-size:1.25rem;line-height:1.3;margin:0;font-weight:800}
+.identitas span{opacity:.85;font-size:.9rem}
+.identitas button{background:transparent;color:#fff;border-color:#ffffff66}
+h2{margin:0 0 4px;font-size:1.4rem;line-height:1.3;font-weight:800;text-wrap:balance}
+main{padding:20px 16px;max-width:640px;margin:auto}
+ul{list-style:none;padding:0;margin:0}
+li{background:var(--kartu);border:1px solid var(--garis);border-radius:18px;padding:14px;margin-bottom:10px}
+.redup{color:var(--redup);margin:0 0 14px}
+.baris{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.status{font-size:.85rem;color:var(--redup);flex:none}
+.status[data-s]{background:var(--lembut);color:var(--aksen);border-radius:99px;padding:2px 10px;font-weight:600}
+.ringkas{display:grid;grid-template-columns:repeat(5,1fr);margin:0 0 14px;padding:10px 4px;background:var(--lembut);border-radius:18px;text-align:center}
+.ringkas dt{font-size:.75rem;color:var(--redup)}
+.ringkas dd{margin:0;font-size:1.4rem;font-weight:800;color:var(--aksen)}
+button{min-height:44px;padding:0 12px;border:1px solid var(--garis);border-radius:12px;background:var(--kartu);color:var(--teks);font:inherit}
+button:focus-visible{outline:3px solid var(--aksen);outline-offset:2px}
+.pilih{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;background:var(--latar);padding:4px;border-radius:16px}
+.pilih button{border-color:transparent;background:transparent;padding:0}
+.pilih button[aria-pressed=true]{background:var(--aksen);color:var(--kartu);font-weight:600}
+.masuk{display:block;width:100%;text-align:left;margin-top:12px;padding:16px;border-radius:18px;border-left:5px solid var(--aksen)}
+.masuk strong,.masuk span{display:block}
+.masuk span{color:var(--redup);font-size:.9rem}
