@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Akun } from '../../../entities/akun';
 import { gabung, type Catatan, type Status } from '../domain/rekap';
 import type { RepoAbsensi } from '../data/repo';
+import { bulanan } from '../domain/bulanan';
+import { eksporExcel } from '../data/excel';
 
 const PILIHAN: Status[] = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
 const SARING = ['Semua', ...PILIHAN, 'Belum'] as const;
@@ -29,6 +31,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   const status = (id: string) => sejenis.find(c => c.siswaId === id && c.tanggal === tanggal)?.status;
   const jumlah = (f: (typeof SARING)[number]) => siswa.filter(s => f === 'Semua' || (status(s.id) ?? 'Belum') === f).length;
   const belum = siswa.filter(s => !status(s.id));
+  const rk = bulanan(siswa.map(s => s.id), sejenis);
   const isi = async (daftar: Akun[], st: Status) => {
     for (const s of daftar) await repo.simpan({ siswaId: s.id, tanggal, jenis, status: st, sumber: 'guru', waktu: Date.now() });
     await muat();
@@ -80,14 +83,22 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
           ) : (
             <>
               <input className="bulan" type="month" aria-label="Bulan" value={tanggal.slice(0, 7)} onChange={e => e.target.value && setTanggal(`${e.target.value}-01`)} />
+              <div className="info">
+                <span>{rk.hari.length} {jenis === 'h' ? 'hari' : 'sesi'}, {siswa.length} siswa</span>
+                {guru && <button disabled={!rk.hari.length} onClick={() => eksporExcel(siswa, sejenis, jenis === 'h' ? 'Kehadiran' : 'Praktik', tanggal.slice(0, 7)).catch(() => setGalat('Excel gagal dibuat. Periksa internet, lalu coba lagi.'))}>Ekspor Excel</button>}
+              </div>
               <ul>
-                {siswa.filter(s => guru || s.id === akun.id).map(s => (
-                  <li key={s.id}>
-                    <strong>{s.nama}</strong>
-                    <p className="redup">{PILIHAN.map(p => `${p} ${sejenis.filter(c => c.siswaId === s.id && c.status === p).length}`).join(', ')}</p>
+                {rk.baris.map((b, i) => (guru || b.id === akun.id) && (
+                  <li key={b.id}>
+                    <div className="baris">
+                      <strong>{i + 1}. {siswa[i]?.nama}</strong>
+                      <span className="persen" data-baik={b.total > 0 && b.persen >= 75}>{b.total ? `${b.persen}%` : '-'}</span>
+                    </div>
+                    <p className="redup">H {b.jumlah.Hadir}, S {b.jumlah.Sakit}, I {b.jumlah.Izin}, A {b.jumlah.Alpa} dari {b.total}. Manual {b.manual}, selfie {b.selfie}.</p>
                   </li>
                 ))}
               </ul>
+              {!rk.hari.length && <p className="redup">Belum ada isian pada bulan ini.</p>}
             </>
           )}
         </>

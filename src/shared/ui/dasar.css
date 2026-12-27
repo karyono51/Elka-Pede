@@ -42,3 +42,8 @@ button[aria-pressed=true]{background:var(--aksen);color:var(--kartu);font-weight
 .pilih button[data-s=Sakit][aria-pressed=true]{background:#a85a00;color:#fff}
 .pilih button[data-s=Alpa][aria-pressed=true]{background:#c4121f;color:#fff}
 .massal button{font-size:.9rem}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+button:disabled{opacity:.5}
+.persen{font-weight:800;color:var(--redup)}
+.persen[data-baik=true]{color:var(--aksen)}
+li .redup{margin:6px 0 0;font-size:.9rem}
