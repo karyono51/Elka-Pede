@@ -32,6 +32,8 @@ const KOLOM = {
 };
 for (const [id, kolom] of Object.entries(KOLOM)) {
   await api('POST', '/databases/tbsm/collections', { collectionId: id, name: id, permissions: baca, documentSecurity: true });
+  const izin = id === 'akun' ? [...baca, 'create("label:admin")', 'update("label:admin")'] : baca;
+  await api('PUT', `/databases/tbsm/collections/${id}`, { name: id, permissions: izin, documentSecurity: true });
   for (const [key, jenis] of Object.entries(kolom)) {
     const tipe = typeof jenis === 'number' ? 'string' : jenis;
     await api('POST', `/databases/tbsm/collections/${id}/attributes/${tipe}`, { key, required: false, ...(tipe === 'string' ? { size: jenis } : {}) });

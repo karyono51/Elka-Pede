@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Akun } from '../entities/akun';
 import { Absensi, repoAppwrite, repoContoh } from '../features/absensi';
+import { Siswa } from '../features/siswa/ui/Siswa';
 import { keAkun } from '../entities/akun';
 import { keluar, masuk, profil, sudahMasuk } from '../shared/api/appwrite';
 import logo from '../assets/logo-medina.png';
@@ -19,6 +20,7 @@ const CONTOH: Akun[] = [
 function App() {
   const [akun, setAkun] = useState<Akun | null>(null);
   const [nyata, setNyata] = useState(false);
+  const [menu, setMenu] = useState<'absensi' | 'siswa'>('absensi');
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState('');
   const buka = async (langkah: () => Promise<unknown>) => {
@@ -28,7 +30,7 @@ function App() {
     finally { setSibuk(false); }
   };
   useEffect(() => { void sudahMasuk().then(ya => { if (ya) void buka(async () => {}); }); }, []);
-  const tutup = () => { if (nyata) void keluar(); setNyata(false); setAkun(null); };
+  const tutup = () => { if (nyata) void keluar(); setNyata(false); setAkun(null); setMenu('absensi'); };
   return (
     <>
       <header>
@@ -37,13 +39,18 @@ function App() {
           <img src={logo} alt="Logo SMKS Medina Bandung" width="56" height="56" />
           <div>
             <h1>{akun ? akun.nama : 'Ruang Vokasi'}</h1>
-            <span>{akun ? (akun.peran === 'siswa' ? akun.rombel ?? 'Siswa' : 'Guru') : 'SMKS Medina Bandung'}</span>
+            <span>{akun ? (akun.peran === 'siswa' ? akun.rombel ?? 'Siswa' : akun.peran === 'admin' ? 'Admin' : 'Guru') : 'SMKS Medina Bandung'}</span>
           </div>
           {akun && <button onClick={tutup}>Keluar</button>}
         </div>
       </header>
       <main>
-        {akun ? nyata && akun.peran === 'siswa'
+        {nyata && akun?.peran === 'admin' && (
+          <nav className="tab">
+            {(['absensi', 'siswa'] as const).map(x => <button key={x} aria-pressed={menu === x} onClick={() => setMenu(x)}>{x === 'siswa' ? 'Data siswa' : 'Absensi'}</button>)}
+          </nav>
+        )}
+        {akun ? menu === 'siswa' ? <Siswa /> : nyata && akun.peran === 'siswa'
           ? <p>Login berhasil. Rekap untuk siswa dengan data asli belum dipindahkan; lihat di aplikasi lama.</p>
           : <Absensi akun={akun} repo={nyata ? asli : contoh} /> : (
           <>

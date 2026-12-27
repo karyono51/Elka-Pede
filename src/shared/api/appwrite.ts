@@ -1,4 +1,4 @@
-import { Account, Client, Databases, Query, type Models } from 'appwrite';
+import { Account, Client, Databases, ID, Query, type Models } from 'appwrite';
 
 // Alamat dan ID proyek bukan rahasia (aplikasi lama juga mengirimnya ke peramban). API key tidak boleh ada di sini.
 const klien = new Client().setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('6b319ace003d91f91350');
@@ -33,3 +33,4 @@ export async function profil(): Promise<Record<string, unknown>> {
   if (d.aktif === false) throw new Error('Akun dinonaktifkan. Hubungi admin.');
   return d;
 }
+export const tambah = (koleksi: string, data: Record<string, unknown>) => db.createDocument('tbsm', koleksi, ID.unique(), data);
