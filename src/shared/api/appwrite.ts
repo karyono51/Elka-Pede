@@ -1,8 +1,8 @@
-import { Account, Client, Databases, Functions, Query, ExecutionMethod, type Models } from 'appwrite';
+import { Account, Client, Databases, Query, type Models } from 'appwrite';
 
 // Alamat dan ID proyek bukan rahasia (aplikasi lama juga mengirimnya ke peramban). API key tidak boleh ada di sini.
 const klien = new Client().setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('6b319ace003d91f91350');
-const akun = new Account(klien), db = new Databases(klien), fungsi = new Functions(klien);
+const akun = new Account(klien), db = new Databases(klien);
 export type Dokumen = Models.Document & Record<string, unknown>;
 
 export async function semua(koleksi: string): Promise<Dokumen[]> {
@@ -24,10 +24,12 @@ export async function masuk(email: string, sandi: string) {
 export const keluar = () => akun.deleteSession('current').catch(() => undefined);
 export const sudahMasuk = () => akun.get().then(() => true, () => false);
 
-/** Profil dari fungsi server akun-admin, sama seperti aplikasi lama. */
+/** Profil dibaca langsung dari koleksi akun; izin baca diatur per dokumen di Appwrite. */
 export async function profil(): Promise<Record<string, unknown>> {
-  const r = await fungsi.createExecution('akun-admin', JSON.stringify({ action: 'profil' }), false, '/', ExecutionMethod.POST, { 'content-type': 'application/json' });
-  const j = JSON.parse(r.responseBody || '{}') as { ok?: boolean; doc?: Record<string, unknown>; error?: string };
-  if (j.ok && j.doc) return j.doc;
-  throw new Error(j.error || 'Profil akun tidak bisa dimuat.');
+  const saya = await akun.get();
+  const r = await db.listDocuments('tbsm', 'akun', [Query.equal('email', [saya.email.toLowerCase()])]);
+  const d = r.documents[0] as Dokumen | undefined;
+  if (!d) throw new Error('Email ini belum terdaftar. Hubungi admin.');
+  if (d.aktif === false) throw new Error('Akun dinonaktifkan. Hubungi admin.');
+  return d;
 }
