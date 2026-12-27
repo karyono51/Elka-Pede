@@ -3,6 +3,7 @@ import type { Catatan } from '../domain/rekap';
 
 /** Kontrak data. Versi Appwrite cukup memenuhi antarmuka ini; layar tidak berubah. */
 export interface RepoAbsensi {
+  bacaSaja?: boolean;
   siswa(sekolah: Akun['sekolah']): Promise<Akun[]>;
   catatan(bulan: string): Promise<Catatan[]>;
   simpan(c: Catatan): Promise<void>;

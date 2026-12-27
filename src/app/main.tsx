@@ -1,11 +1,15 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Akun } from '../entities/akun';
-import { Absensi, repoContoh } from '../features/absensi';
+import { Absensi, repoAppwrite, repoContoh } from '../features/absensi';
+import { keAkun } from '../entities/akun';
+import { keluar, masuk, profil, sudahMasuk } from '../shared/api/appwrite';
 import logo from '../assets/logo-medina.png';
 import '../shared/ui/dasar.css';
 
-const repo = repoContoh();
+const contoh = repoContoh();
+const asli = repoAppwrite();
+const akunAsli = async () => { const d = await profil(); return keAkun(String(d.$id ?? d.id), d); };
 const CONTOH: Akun[] = [
   { id: 'g1', nama: 'Guru Contoh', peran: 'guru', sekolah: 'MEDINA' },
   { id: 's1', nama: 'Siswa Contoh A', peran: 'siswa', sekolah: 'MEDINA', rombel: 'X TSM 1' },
@@ -14,6 +18,17 @@ const CONTOH: Akun[] = [
 /** Masuk contoh. Ganti dengan sesi Appwrite; izin data tetap ditegakkan di server. */
 function App() {
   const [akun, setAkun] = useState<Akun | null>(null);
+  const [nyata, setNyata] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState('');
+  const buka = async (langkah: () => Promise<unknown>) => {
+    setSibuk(true); setGalat('');
+    try { await langkah(); setAkun(await akunAsli()); setNyata(true); }
+    catch (e) { await keluar(); setGalat(e instanceof Error ? e.message : 'Gagal masuk.'); }
+    finally { setSibuk(false); }
+  };
+  useEffect(() => { void sudahMasuk().then(ya => { if (ya) void buka(async () => {}); }); }, []);
+  const tutup = () => { if (nyata) void keluar(); setNyata(false); setAkun(null); };
   return (
     <>
       <header>
@@ -24,13 +39,22 @@ function App() {
             <h1>{akun ? akun.nama : 'Ruang Vokasi'}</h1>
             <span>{akun ? (akun.peran === 'siswa' ? akun.rombel ?? 'Siswa' : 'Guru') : 'SMKS Medina Bandung'}</span>
           </div>
-          {akun && <button onClick={() => setAkun(null)}>Keluar</button>}
+          {akun && <button onClick={tutup}>Keluar</button>}
         </div>
       </header>
       <main>
-        {akun ? <Absensi akun={akun} repo={repo} /> : (
+        {akun ? nyata && akun.peran === 'siswa'
+          ? <p>Login berhasil. Rekap untuk siswa dengan data asli belum dipindahkan; lihat di aplikasi lama.</p>
+          : <Absensi akun={akun} repo={nyata ? asli : contoh} /> : (
           <>
             <h2>Belajar, berkarya, dan berkompetensi</h2>
+            <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void buka(() => masuk(String(f.get('email')).trim(), String(f.get('sandi')))); }}>
+              <input className="ket" name="email" type="email" required autoComplete="username" placeholder="Email" aria-label="Email" />
+              <input className="ket" name="sandi" type="password" required autoComplete="current-password" placeholder="Sandi" aria-label="Sandi" />
+              <button className="utama" disabled={sibuk}>{sibuk ? 'Memuat…' : 'Masuk'}</button>
+              {galat && <p role="alert">{galat}</p>}
+            </form>
+            <p className="redup">Atau coba dengan data contoh:</p>
             {CONTOH.map(a => (
               <button className="masuk" key={a.id} onClick={() => setAkun(a)}>
                 <strong>Masuk sebagai {a.peran}</strong>

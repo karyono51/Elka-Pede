@@ -3,7 +3,7 @@ import type { Catatan } from '../domain/rekap';
 import { bulanan } from '../domain/bulanan';
 
 /** Tiga lembar seperti aplikasi lama: Rekap, Harian, Data. Pustaka dimuat hanya saat diekspor. */
-export async function eksporExcel(siswa: Akun[], data: Catatan[], jenis: string, bulan: string) {
+export async function eksporExcel(siswa: Akun[], data: Catatan[], jenis: string, bulan: string, rombel: string) {
   const XLSX = await import('xlsx');
   const { hari, baris } = bulanan(siswa.map(s => s.id), data);
   const nama = (id: string) => siswa.find(s => s.id === id)?.nama ?? id;
@@ -22,5 +22,5 @@ export async function eksporExcel(siswa: Akun[], data: Catatan[], jenis: string,
     ws['!cols'] = isi[0]!.map((_, i) => ({ wch: i === 1 ? 28 : 12 }));
     XLSX.utils.book_append_sheet(wb, ws, judul);
   }
-  XLSX.writeFile(wb, `Absensi_${jenis}_X_TSM_1_${bulan}.xlsx`);
+  XLSX.writeFile(wb, `Absensi_${jenis}_${rombel.replaceAll(' ', '_')}_${bulan}.xlsx`);
 }

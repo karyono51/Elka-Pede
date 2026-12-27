@@ -17,7 +17,9 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   const [tanggal, setTanggal] = useState(hari(new Date()));
   const [jenis, setJenis] = useState<'h' | 'p'>('h');
   const [saring, setSaring] = useState<(typeof SARING)[number]>('Semua');
-  const [siswa, setSiswa] = useState<Akun[]>([]);
+  const [semuaSiswa, setSiswa] = useState<Akun[]>([]);
+  const [rombel, setRombel] = useState('');
+  const baca = !!repo.bacaSaja;
   const [data, setData] = useState<Catatan[]>([]);
   const [galat, setGalat] = useState('');
   const [pesan, setPesan] = useState('');
@@ -30,6 +32,9 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   }, [akun.sekolah, repo, tanggal]);
   useEffect(() => { void muat(); }, [muat]);
 
+  const daftarRombel = [...new Set(semuaSiswa.map(s => s.rombel ?? 'Tanpa kelas'))].sort();
+  const dipilih = rombel || daftarRombel[0] || '';
+  const siswa = semuaSiswa.filter(s => (s.rombel ?? 'Tanpa kelas') === dipilih);
   const sejenis = data.filter(c => (c.jenis ?? 'h') === jenis);
   const catatan = (id: string) => sejenis.find(c => c.siswaId === id && c.tanggal === tanggal);
   const status = (id: string) => catatan(id)?.status;
@@ -66,7 +71,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
       {tab === 'Selfie' ? <p className="redup">Absen selfie belum dipindahkan ke versi ini. Pakai aplikasi lama.</p> : (
         <>
           <div className="atas">
-            <select aria-label="Rombel"><option>X TSM 1</option></select>
+            <select aria-label="Rombel" value={dipilih} onChange={e => setRombel(e.target.value)}>{daftarRombel.map(r => <option key={r}>{r}</option>)}</select>
             {(['h', 'p'] as const).map(j => <button key={j} aria-pressed={jenis === j} onClick={() => setJenis(j)}>{j === 'h' ? 'Kehadiran' : 'Praktik'}</button>)}
           </div>
           {tab === 'Isi absen' ? (
@@ -76,7 +81,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
                 <input type="date" aria-label="Pilih tanggal" value={tanggal} onChange={e => e.target.value && setTanggal(e.target.value)} />
                 <button aria-label="Hari berikutnya" onClick={() => geser(1)}>›</button>
               </div>
-              <Pindai onHasil={t => void pindai(t)} />
+              {baca ? <p className="redup">Data asli, hanya lihat. Isi absen tetap di aplikasi lama.</p> : <Pindai onHasil={t => void pindai(t)} />}
               {pesan && <p role="status">{pesan}</p>}
               <div className="saring">
                 {SARING.map(f => <button key={f} aria-pressed={saring === f} onClick={() => setSaring(f)}><b>{jumlah(f)}</b>{f}</button>)}
@@ -86,16 +91,16 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
                   <li key={s.id}>
                     <strong>{i + 1}. {s.nama}</strong>
                     <div className="pilih">
-                      {PILIHAN.map(p => <button key={p} data-s={p} aria-pressed={status(s.id) === p} onClick={() => void isi([s], p)}>{p}</button>)}
+                      {PILIHAN.map(p => <button key={p} data-s={p} disabled={baca} aria-pressed={status(s.id) === p} onClick={() => void isi([s], p)}>{p}</button>)}
                     </div>
-                    {catatan(s.id) && (
+                    {catatan(s.id) && !baca && (
                       <input key={`${tanggal}${jenis}`} className="ket" maxLength={200} aria-label={`Keterangan ${s.nama}`} placeholder="Keterangan (opsional)"
                         defaultValue={catatan(s.id)?.ket ?? ''} onBlur={e => void simpanKet(s.id, e.target.value.trim())} />
                     )}
                   </li>
                 ))}
               </ul>
-              {belum.length > 0 && (
+              {!baca && belum.length > 0 && (
                 <div className="massal">
                   <button onClick={() => void isi(belum, 'Hadir')}>Sisanya Hadir ({belum.length})</button>
                   <button onClick={() => void isi(belum, 'Alpa')}>Sisanya Alpa ({belum.length})</button>
@@ -108,7 +113,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
               <input className="bulan" type="month" aria-label="Bulan" value={tanggal.slice(0, 7)} onChange={e => e.target.value && setTanggal(`${e.target.value}-01`)} />
               <div className="info">
                 <span>{rk.hari.length} {jenis === 'h' ? 'hari' : 'sesi'}, {siswa.length} siswa</span>
-                {guru && <button disabled={!rk.hari.length} onClick={() => eksporExcel(siswa, sejenis, jenis === 'h' ? 'Kehadiran' : 'Praktik', tanggal.slice(0, 7)).catch(() => setGalat('Excel gagal dibuat. Periksa internet, lalu coba lagi.'))}>Ekspor Excel</button>}
+                {guru && <button disabled={!rk.hari.length} onClick={() => eksporExcel(siswa, sejenis, jenis === 'h' ? 'Kehadiran' : 'Praktik', tanggal.slice(0, 7), dipilih).catch(() => setGalat('Excel gagal dibuat. Periksa internet, lalu coba lagi.'))}>Ekspor Excel</button>}
               </div>
               <ul>
                 {rk.baris.map((b, i) => (guru || b.id === akun.id) && (

@@ -9,6 +9,7 @@
   "build": "tsc --noEmit && vite build"
  },
  "dependencies": {
+  "appwrite": "^18.1.1",
   "jsqr": "^1.4.0",
   "react": "19.2.0",
   "react-dom": "19.2.0",
