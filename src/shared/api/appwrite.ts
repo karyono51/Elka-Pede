@@ -1,7 +1,7 @@
 import { Account, Client, Databases, Functions, Query, ExecutionMethod, type Models } from 'appwrite';
 
 // Alamat dan ID proyek bukan rahasia (aplikasi lama juga mengirimnya ke peramban). API key tidak boleh ada di sini.
-const klien = new Client().setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('6b08f9a2001e88fb5ac6');
+const klien = new Client().setEndpoint('https://sgp.cloud.appwrite.io/v1').setProject('6b319ace003d91f91350');
 const akun = new Account(klien), db = new Databases(klien), fungsi = new Functions(klien);
 export type Dokumen = Models.Document & Record<string, unknown>;
 
