@@ -25,36 +25,41 @@ const sandi = await tanya('Sandi admin, minimal 8 karakter (tidak tampil): ', tr
 if (!email.includes('@') || !nama || sandi.length < 8) { console.error('Isian belum lengkap.'); process.exit(1); }
 
 const baca = ['read("label:admin")', 'read("label:guru")'];
-await api('POST', '/databases', { databaseId: 'tbsm', name: 'tbsm' });
+// Periksa dulu: paket gratis menolak "buat database" dengan 403 walau tbsm sudah ada.
+const { databases } = await api('GET', '/tablesdb');
+if (!databases.some(d => d.$id === 'tbsm')) {
+  if (databases.length) { console.error(`Database "tbsm" belum ada, yang ada: ${databases.map(d => d.$id).join(', ')}. Kirim daftar ini sebelum menghapus apa pun.`); process.exit(1); }
+  await api('POST', '/tablesdb', { databaseId: 'tbsm', name: 'tbsm' });
+}
 const KOLOM = {
   akun: { nama: 128, username: 64, email: 128, peran: 64, kelas: 16, sekolah: 16, aktif: 'boolean' },
   observasi: { tipe: 16, tanggal: 10, kategori: 16, payload: 20000, guruId: 64, guru: 128, mapel: 128, kelas: 16, pengamat: 128, pengamatId: 64, skor: 'integer', ts: 'integer' },
 };
 for (const [id, kolom] of Object.entries(KOLOM)) {
-  await api('POST', '/databases/tbsm/collections', { collectionId: id, name: id, permissions: baca, documentSecurity: true });
+  await api('POST', '/tablesdb/tbsm/tables', { tableId: id, name: id, permissions: baca, rowSecurity: true });
   const izin = id === 'akun' ? [...baca, 'create("label:admin")', 'update("label:admin")'] : baca;
-  await api('PUT', `/databases/tbsm/collections/${id}`, { name: id, permissions: izin, documentSecurity: true });
+  await api('PUT', `/tablesdb/tbsm/tables/${id}`, { name: id, permissions: izin, rowSecurity: true });
   for (const [key, jenis] of Object.entries(kolom)) {
     const tipe = typeof jenis === 'number' ? 'string' : jenis;
-    await api('POST', `/databases/tbsm/collections/${id}/attributes/${tipe}`, { key, required: false, ...(tipe === 'string' ? { size: jenis } : {}) });
+    await api('POST', `/tablesdb/tbsm/tables/${id}/columns/${tipe}`, { key, required: false, ...(tipe === 'string' ? { size: jenis } : {}) });
   }
   console.log(`Koleksi ${id} siap.`);
 }
 // Kolom dibuat di latar belakang oleh Appwrite; tunggu sampai semuanya tersedia.
 for (let i = 0; ; i++) {
-  const k = await api('GET', '/databases/tbsm/collections/akun/attributes');
-  if (k.attributes.every(a => a.status === 'available')) break;
+  const k = await api('GET', '/tablesdb/tbsm/tables/akun/columns');
+  if (k.columns.every(a => a.status === 'available')) break;
   if (i > 30) throw new Error('Kolom belum siap. Jalankan skrip ini sekali lagi.');
   await new Promise(r => setTimeout(r, 2000));
 }
 
-await api('POST', '/databases/tbsm/collections/akun/indexes', { key: 'email', type: 'key', attributes: ['email'] });
+await api('POST', '/tablesdb/tbsm/tables/akun/indexes', { key: 'email', type: 'key', columns: ['email'] });
 
 const baru = await api('POST', '/users', { userId: 'unique()', email, password: sandi, name: nama });
 const id = baru.ada ? (await api('GET', `/users?search=${encodeURIComponent(email)}`)).users.find(u => u.email === email)?.$id : baru.$id;
 if (!id) throw new Error('Akun login tidak ditemukan.');
 if (baru.ada) console.log('Email sudah punya login; sandi lama tidak diubah.');
 await api('PUT', `/users/${id}/labels`, { labels: ['admin'] });
-await api('POST', '/databases/tbsm/collections/akun/documents', { documentId: id, data: { nama, email, username: email.split('@')[0], peran: 'admin', sekolah: 'ALL', aktif: true }, permissions: [`read("user:${id}")`] });
+await api('POST', '/tablesdb/tbsm/tables/akun/rows', { rowId: id, data: { nama, email, username: email.split('@')[0], peran: 'admin', sekolah: 'ALL', aktif: true }, permissions: [`read("user:${id}")`] });
 console.log('Selesai. Admin pertama siap.');
 rl.close();
