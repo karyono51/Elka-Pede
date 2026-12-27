@@ -1,3 +1,4 @@
+import './sesi-terpisah';
 import { Account, Client, Databases, ID, Query, type Models } from 'appwrite';
 
 // Alamat dan ID proyek bukan rahasia (aplikasi lama juga mengirimnya ke peramban). API key tidak boleh ada di sini.
