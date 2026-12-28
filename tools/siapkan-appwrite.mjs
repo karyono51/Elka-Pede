@@ -19,11 +19,6 @@ async function api(metode, jalur, isi) {
   throw new Error(`${metode} ${jalur}: ${r.status} ${j.message || ''}`);
 }
 
-const email = (await tanya('Email admin: ')).toLowerCase();
-const nama = await tanya('Nama admin: ');
-const sandi = await tanya('Sandi admin, minimal 8 karakter (tidak tampil): ', true);
-if (!email.includes('@') || !nama || sandi.length < 8) { console.error('Isian belum lengkap.'); process.exit(1); }
-
 const baca = ['read("label:admin")', 'read("label:guru")'];
 // Periksa dulu: paket gratis menolak "buat database" dengan 403 walau tbsm sudah ada.
 const { databases } = await api('GET', '/tablesdb');
@@ -55,6 +50,17 @@ for (let i = 0; ; i++) {
 }
 
 await api('POST', '/tablesdb/tbsm/tables/akun/indexes', { key: 'email', type: 'key', columns: ['email'] });
+
+// Data admin hanya ditanyakan kalau belum ada satu pun admin.
+const { users } = await api('GET', '/users');
+if (users.some(u => u.labels?.includes('admin'))) {
+  console.log('Selesai. Admin sudah ada, tidak dibuat lagi.');
+  process.exit(0);
+}
+const email = (await tanya('Email admin: ')).toLowerCase();
+const nama = await tanya('Nama admin: ');
+const sandi = await tanya('Sandi admin, minimal 8 karakter (tidak tampil): ', true);
+if (!email.includes('@') || !nama || sandi.length < 8) { console.error('Isian belum lengkap.'); process.exit(1); }
 
 const baru = await api('POST', '/users', { userId: 'unique()', email, password: sandi, name: nama });
 const id = baru.ada ? (await api('GET', `/users?search=${encodeURIComponent(email)}`)).users.find(u => u.email === email)?.$id : baru.$id;
