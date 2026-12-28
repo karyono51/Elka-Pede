@@ -16,6 +16,9 @@ export function repoContoh(): RepoAbsensi {
   return {
     siswa: async s => daftar.filter(a => a.sekolah === s),
     catatan: async b => isi.filter(c => c.tanggal.startsWith(b)),
-    simpan: async c => { isi.push(c); },
+    simpan: async c => {
+      const lama = isi.filter(x => x.siswaId === c.siswaId && x.tanggal === c.tanggal && x.jenis === c.jenis).at(-1);
+      isi.push({ ...c, ket: c.ket ?? lama?.ket });
+    },
   };
 }

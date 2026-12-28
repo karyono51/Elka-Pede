@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Akun } from '../entities/akun';
 import { Absensi, repoAppwrite, repoContoh } from '../features/absensi';
@@ -9,7 +9,6 @@ import logo from '../assets/logo-medina.png';
 import '../shared/ui/dasar.css';
 
 const contoh = repoContoh();
-const asli = repoAppwrite();
 const akunAsli = async () => { const d = await profil(); return keAkun(String(d.$id ?? d.id), d); };
 const CONTOH: Akun[] = [
   { id: 'g1', nama: 'Guru Contoh', peran: 'guru', sekolah: 'MEDINA' },
@@ -37,6 +36,7 @@ function App() {
       ya => { if (ya) void buka(async () => {}); },
       () => setGalat('Server tidak terhubung. Periksa internet, lalu muat ulang halaman.'));
   }, []);
+  const asli = useMemo(() => (akun && nyata ? repoAppwrite(akun) : null), [akun, nyata]);
   const tutup = () => { if (nyata) void keluar(); setNyata(false); setAkun(null); setMenu('absensi'); };
   return (
     <>
@@ -58,8 +58,8 @@ function App() {
           </nav>
         )}
         {akun ? menu === 'siswa' ? <Siswa /> : nyata && akun.peran === 'siswa'
-          ? <p>Login berhasil. Rekap untuk siswa dengan data asli belum dipindahkan; lihat di aplikasi lama.</p>
-          : <Absensi akun={akun} repo={nyata ? asli : contoh} /> : (
+          ? <p>Login berhasil. Rekap untuk siswa belum tersedia di Elka.</p>
+          : <Absensi akun={akun} repo={asli ?? contoh} /> : (
           <>
             <h2>Belajar, berkarya, dan berkompetensi</h2>
             <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void buka(() => masuk(String(f.get('email')).trim(), String(f.get('sandi')))); }}>

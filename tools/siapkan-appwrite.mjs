@@ -37,7 +37,8 @@ const KOLOM = {
 };
 for (const [id, kolom] of Object.entries(KOLOM)) {
   await api('POST', '/tablesdb/tbsm/tables', { tableId: id, name: id, permissions: baca, rowSecurity: true });
-  const izin = id === 'akun' ? [...baca, 'create("label:admin")', 'update("label:admin")'] : baca;
+  const penulis = id === 'akun' ? ['admin'] : ['admin', 'guru'];
+  const izin = [...baca, ...penulis.flatMap(p => [`create("label:${p}")`, `update("label:${p}")`])];
   await api('PUT', `/tablesdb/tbsm/tables/${id}`, { name: id, permissions: izin, rowSecurity: true });
   for (const [key, jenis] of Object.entries(kolom)) {
     const tipe = typeof jenis === 'number' ? 'string' : jenis;

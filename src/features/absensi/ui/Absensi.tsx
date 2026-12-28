@@ -9,6 +9,7 @@ import { Pindai } from './Pindai';
 
 const PILIHAN: Status[] = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
 const SARING = ['Semua', ...PILIHAN, 'Belum'] as const;
+const GAGAL = 'Gagal disimpan. Periksa internet dan izin akun, lalu coba lagi.';
 const hari = (d: Date) => d.toLocaleDateString('en-CA');
 
 export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
@@ -23,6 +24,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   const [data, setData] = useState<Catatan[]>([]);
   const [galat, setGalat] = useState('');
   const [pesan, setPesan] = useState('');
+  const [sibuk, setSibuk] = useState(false);
 
   const muat = useCallback(async () => {
     try {
@@ -42,20 +44,26 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
   const belum = siswa.filter(s => !status(s.id));
   const rk = bulanan(siswa.map(s => s.id), sejenis);
   const isi = async (daftar: Akun[], st: Status) => {
-    for (const s of daftar) await repo.simpan({ siswaId: s.id, tanggal, jenis, status: st, sumber: 'guru', waktu: Date.now(), ket: catatan(s.id)?.ket });
+    setGalat(''); setSibuk(true);
+    try {
+      for (const s of daftar) await repo.simpan({ siswaId: s.id, tanggal, jenis, status: st, sumber: 'guru', waktu: Date.now() });
+    } catch { setGalat(GAGAL); }
     await muat();
+    setSibuk(false);
   };
   const pindai = async (teks: string | null) => {
     const s = siswa.find(x => x.id === (teks && uraiBarcode(teks)));
     if (!s) { setPesan(teks ? 'Barcode bukan kartu siswa rombel ini.' : 'Barcode tidak terbaca di foto itu.'); return; }
-    await repo.simpan({ siswaId: s.id, tanggal, jenis, status: 'Hadir', sumber: 'scan', waktu: Date.now(), ket: catatan(s.id)?.ket });
-    setPesan(`${s.nama} hadir.`);
+    try {
+      await repo.simpan({ siswaId: s.id, tanggal, jenis, status: 'Hadir', sumber: 'scan', waktu: Date.now() });
+      setPesan(`${s.nama} hadir.`);
+    } catch { setPesan(GAGAL); }
     await muat();
   };
   const simpanKet = async (id: string, ket: string) => {
     const c = catatan(id);
     if (!c || ket === (c.ket ?? '')) return;
-    await repo.simpan({ ...c, ket, waktu: c.waktu + 1 }); // jam dan asal isian tidak berubah
+    try { await repo.simpan({ ...c, ket, waktu: c.waktu + 1 }); } catch { setGalat(GAGAL); } // jam dan asal isian tidak berubah
     await muat();
   };
   const geser = (n: number) => { const d = new Date(`${tanggal}T12:00`); d.setDate(d.getDate() + n); setTanggal(hari(d)); };
@@ -91,7 +99,7 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
                   <li key={s.id}>
                     <strong>{i + 1}. {s.nama}</strong>
                     <div className="pilih">
-                      {PILIHAN.map(p => <button key={p} data-s={p} disabled={baca} aria-pressed={status(s.id) === p} onClick={() => void isi([s], p)}>{p}</button>)}
+                      {PILIHAN.map(p => <button key={p} data-s={p} disabled={baca || sibuk} aria-pressed={status(s.id) === p} onClick={() => void isi([s], p)}>{p}</button>)}
                     </div>
                     {catatan(s.id) && !baca && (
                       <input key={`${tanggal}${jenis}`} className="ket" maxLength={200} aria-label={`Keterangan ${s.nama}`} placeholder="Keterangan (opsional)"
@@ -102,10 +110,11 @@ export function Absensi({ akun, repo }: { akun: Akun; repo: RepoAbsensi }) {
               </ul>
               {!baca && belum.length > 0 && (
                 <div className="massal">
-                  <button onClick={() => void isi(belum, 'Hadir')}>Sisanya Hadir ({belum.length})</button>
-                  <button onClick={() => void isi(belum, 'Alpa')}>Sisanya Alpa ({belum.length})</button>
+                  <button disabled={sibuk} onClick={() => void isi(belum, 'Hadir')}>Sisanya Hadir ({belum.length})</button>
+                  <button disabled={sibuk} onClick={() => void isi(belum, 'Alpa')}>Sisanya Alpa ({belum.length})</button>
                 </div>
               )}
+              {sibuk && <p role="status">Menyimpan…</p>}
               <p className="redup"><b>{siswa.length - belum.length} / {siswa.length}</b> sudah dicatat</p>
             </>
           ) : (

@@ -37,3 +37,7 @@ export async function profil(): Promise<Record<string, unknown>> {
   return d;
 }
 export const tambah = (koleksi: string, data: Record<string, unknown>) => db.createDocument('tbsm', koleksi, ID.unique(), data);
+export const ambil = (koleksi: string, id: string): Promise<Dokumen | null> =>
+  db.getDocument('tbsm', koleksi, id).then(d => d as Dokumen, (e: unknown) => { if ((e as { code?: number }).code === 404) return null; throw e; });
+export const tulis = (koleksi: string, id: string, data: Record<string, unknown>, baru: boolean) =>
+  baru ? db.createDocument('tbsm', koleksi, id, data) : db.updateDocument('tbsm', koleksi, id, data);
